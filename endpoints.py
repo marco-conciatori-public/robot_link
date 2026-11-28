@@ -19,6 +19,8 @@ COMMAND_PORT = 65432           # bidirectional JSON command channel
 ARM_CAMERA_PORT = 65433        # arm camera JPEG pull stream (Jetson -> RDK X3)
 MIC_STREAM_PORT = 65434        # microphone stream (RDK X3 -> Jetson)
 SPEAKER_PLAYBACK_PORT = 65435  # TTS playback (Jetson -> RDK X3)
+PANEL_PORT = 65436             # touch panel: status out, commands in (RDK X3 main app <-> panel)
+SUPERVISOR_PORT = 65437        # touch panel: system stats and recovery actions (RDK X3 supervisor <-> panel)
 
 # Audio formats (mono int16 PCM). The detailed ALSA capture/playback parameters stay in
 # audio_bridge_server.yaml on the RDK X3; these are the rates both sides agree on.
