@@ -1,5 +1,8 @@
 """
-Messages of the touch panel link: the main app on the RDK X3 (server) <-> the touch panel on the Jetson (client).
+Messages of the touch panel links. The touch panel (on the Jetson) is the client of two servers on the RDK X3:
+  - the main app's panel endpoint (PORT): robot state, robot commands;
+  - the supervisor (SUPERVISOR_PORT): system state, recovery actions. A separate service, so it still answers
+    when the main app is down.
 
 Framing is protocol.send_command / recv_command: every message is a JSON object {"name": <str>, "args": <dict>}.
 This module is the one place that names the messages and the commands, so the two sides cannot drift apart.
@@ -23,23 +26,49 @@ Server -> panel
                           last_error_time, error_count
                         threads_summary     dict, number of threads per state
   MSG_COMMAND_RESULT  one per command received. args: id (echoed from the command, or None), command,
-                      ok (bool), error (str | None)
+                      ok (bool), error (str | None), data (command specific, None for most commands)
 
 Panel -> server
   one of COMMANDS as the message name. args: {"id": <anything JSON>} (optional, echoed in the result).
   Commands take no other arguments.
+
+Supervisor -> panel
+  MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
+                      args (a value is None when it cannot be read):
+                        seq, time         as in MSG_STATUS
+                        uptime            float, seconds since the RDK X3 booted
+                        cpu_percent       float, whole CPU; load_average: [1, 5, 15 min]
+                        ram               dict: used_mb, total_mb, percent
+                        disk              dict (root filesystem): used_gb, total_gb, percent
+                        temperature_c     float, SoC temperature
+                        ips               dict, interface name -> IPv4 address (lo excluded)
+                        tailscale         dict: state ('Running' | 'NeedsLogin' | 'Stopped' | ...), ips (list)
+                        main_app          dict: state (systemd ActiveState: 'active' | 'activating' | 'failed' |
+                                          'inactive' ...), sub_state, pid, restarts (since the unit was started),
+                                          cpu_percent, ram_mb
+                        fan               dict: state (systemd ActiveState of the fan unit)
+  MSG_COMMAND_RESULT  as for the panel endpoint.
+
+Panel -> supervisor
+  one of SUPERVISOR_COMMANDS as the message name. args: {"id": ...} plus:
+    SUP_CMD_GET_LOG     "lines": int (optional), result data: {"lines": [str, ...]}, oldest first
+    SUP_CMD_REBOOT, SUP_CMD_SHUTDOWN   "confirm": true (required, refused otherwise)
 """
 
 from . import endpoints
 
 PORT = endpoints.PANEL_PORT
+SUPERVISOR_PORT = endpoints.SUPERVISOR_PORT
 
 STATUS_INTERVAL = 0.5    # seconds between two status messages (server default)
 HEARTBEAT_TIMEOUT = 3.0  # seconds without a status before the panel shows "main app down"
+SUPERVISOR_STATUS_INTERVAL = 2.0
+SUPERVISOR_HEARTBEAT_TIMEOUT = 6.0  # seconds without a system status before the panel shows "RDK X3 unreachable"
 
 # message names, server -> panel
 MSG_STATUS = 'status'
 MSG_COMMAND_RESULT = 'command_result'
+MSG_SYSTEM_STATUS = 'system_status'
 
 # commands, panel -> server
 CMD_STOP = 'stop'  # wheels to zero and leave any autonomous mode; never queued behind other commands
@@ -74,4 +103,17 @@ COMMANDS = (
     CMD_TOGGLE_LIDAR,
     CMD_TOGGLE_HOTSPOT,
     CMD_TOGGLE_ROS2,
+)
+
+# commands, panel -> supervisor
+SUP_CMD_RESTART_MAIN_APP = 'restart_main_app'  # also clears systemd's "crashed too often" stop
+SUP_CMD_GET_LOG = 'get_log'                    # last lines of the main app journal
+SUP_CMD_REBOOT = 'reboot'                      # needs "confirm": true
+SUP_CMD_SHUTDOWN = 'shutdown'                  # needs "confirm": true
+
+SUPERVISOR_COMMANDS = (
+    SUP_CMD_RESTART_MAIN_APP,
+    SUP_CMD_GET_LOG,
+    SUP_CMD_REBOOT,
+    SUP_CMD_SHUTDOWN,
 )
