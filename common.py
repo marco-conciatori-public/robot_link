@@ -1,6 +1,28 @@
 """Small helpers shared by both robot computers. Kept dependency-free (standard library only)."""
 
+import os
 import traceback
+from pathlib import Path
+
+
+def root_disk_errors():
+    """
+    Error count of the ext4 filesystem the system runs from: {'count': int, 'last_error_time': unix time or None},
+    or None when it cannot be read (not Linux, not ext4).
+
+    The kernel keeps the count in the filesystem itself until e2fsck repairs it, so above zero means the drive
+    has at some point returned bad data or failed a write. Reading it needs no root.
+    """
+    try:
+        root = os.stat('/').st_dev
+        # e.g. /sys/dev/block/8:1 -> .../block/sda/sda1, and the kernel's ext4 folder is named after it
+        device = Path('/sys/dev/block/{}:{}'.format(os.major(root), os.minor(root))).resolve().name
+        folder = Path('/sys/fs/ext4') / device
+        count = int((folder / 'errors_count').read_text().strip())
+        last = int((folder / 'last_error_time').read_text().strip()) if count else None
+        return {'count': count, 'last_error_time': last}
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def pretty_print_dict(data, _level: int = 0) -> None:

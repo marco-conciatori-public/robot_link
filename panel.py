@@ -40,6 +40,8 @@ Supervisor -> panel
                         cpu_percent       float, whole CPU; load_average: [1, 5, 15 min]
                         ram               dict: used_mb, total_mb, percent
                         disk              dict (root filesystem): used_gb, total_gb, percent
+                        disk_errors       dict (root filesystem, see common.root_disk_errors): count (ext4
+                                          errors until e2fsck repairs them), last_error_time (unix time or None)
                         temperature_c     float, SoC temperature
                         ips               dict, interface name -> IPv4 address (lo excluded)
                         tailscale         dict: state ('Running' | 'NeedsLogin' | 'Stopped' | ...), ips (list)
