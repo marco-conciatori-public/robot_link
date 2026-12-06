@@ -50,6 +50,9 @@ Supervisor -> panel
                                           cpu_percent, ram_mb
                         fan               dict: state (systemd ActiveState of the fan unit)
   MSG_COMMAND_RESULT  as for the panel endpoint.
+  MSG_POWER_OFF       sent to every connected client right before the supervisor powers the RDK X3 off, however
+                      it was asked to (SUP_CMD_SHUTDOWN, or the two buttons on the robot's body held together).
+                      The clients on the Jetson power it off too. args: reason ('panel' | 'buttons')
 
 Panel -> supervisor
   one of SUPERVISOR_COMMANDS as the message name. args: {"id": ...} plus:
@@ -71,6 +74,11 @@ SUPERVISOR_HEARTBEAT_TIMEOUT = 6.0  # seconds without a system status before the
 MSG_STATUS = 'status'
 MSG_COMMAND_RESULT = 'command_result'
 MSG_SYSTEM_STATUS = 'system_status'
+MSG_POWER_OFF = 'power_off'
+
+# MSG_POWER_OFF reasons
+POWER_OFF_REASON_PANEL = 'panel'
+POWER_OFF_REASON_BUTTONS = 'buttons'
 
 # commands, panel -> server
 CMD_STOP = 'stop'  # wheels to zero and leave any autonomous mode; never queued behind other commands
@@ -111,7 +119,7 @@ COMMANDS = (
 SUP_CMD_RESTART_MAIN_APP = 'restart_main_app'  # also clears systemd's "crashed too often" stop
 SUP_CMD_GET_LOG = 'get_log'                    # last lines of the main app journal
 SUP_CMD_REBOOT = 'reboot'                      # needs "confirm": true
-SUP_CMD_SHUTDOWN = 'shutdown'                  # needs "confirm": true
+SUP_CMD_SHUTDOWN = 'shutdown'                  # needs "confirm": true; the Jetson follows (MSG_POWER_OFF)
 
 SUPERVISOR_COMMANDS = (
     SUP_CMD_RESTART_MAIN_APP,
