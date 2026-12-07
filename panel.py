@@ -96,7 +96,6 @@ CMD_LIGHTS_OFF = 'lights_off'
 CMD_TOGGLE_LIDAR = 'toggle_lidar'
 CMD_TOGGLE_HOTSPOT = 'toggle_hotspot'
 CMD_TOGGLE_ROS2 = 'toggle_ros2'
-CMD_BEEP = 'beep'  # one beep of the robot's buzzer (length set on the server)
 
 COMMANDS = (
     CMD_STOP,
@@ -114,7 +113,6 @@ COMMANDS = (
     CMD_TOGGLE_LIDAR,
     CMD_TOGGLE_HOTSPOT,
     CMD_TOGGLE_ROS2,
-    CMD_BEEP,
 )
 
 # commands, panel -> supervisor
