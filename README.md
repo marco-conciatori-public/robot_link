@@ -17,6 +17,7 @@ truth for everything that must match on both sides, so the two can never drift a
 | `common.py`   | `pretty_print_dict`, `print_exception`. |
 | `endpoints.py`| Canonical host, ports, and audio sample rates. |
 | `panel.py`    | Touch panel link: message names, command names and the status layout (RDK X3 main app <-> panel). |
+| `status_link.py` | `Link`: reconnecting client of the panel endpoint or the supervisor (latest status + freshness, command results, other messages to callbacks). |
 
 No ROS2 dependency, so it imports cleanly on the Jetson (no Foxy). Dependencies: standard
 library plus PyYAML.
