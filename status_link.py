@@ -219,14 +219,18 @@ class StatusServer:
 
     def _send_loop(self, connection) -> None:
         seq = 0
+        failure_reported = False
         try:
             while True:
                 seq += 1
                 try:
                     status = self.build_status(seq)
                 except Exception as e:
-                    # a broken status must not end the heartbeat: the client would read it as "program down"
-                    print_exception(exception=e, message=f'Status server {self.name}: status not built')
+                    # a broken status must not end the heartbeat: the client would read it as "program down".
+                    # Printed once per client, not at every interval.
+                    if not failure_reported:
+                        print_exception(exception=e, message=f'Status server {self.name}: status not built')
+                        failure_reported = True
                     status = {'seq': seq, 'time': time.time()}
                 protocol.send_command(connection, self.message_name, status)
                 time.sleep(self.interval)
