@@ -99,7 +99,7 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                         levels (list of int 0-100, loudness). On the Jetson clock, which the
                                         panel shares: it follows the speech by itself between two statuses
 
-Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_APP_HOST)
+Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_FRAME_HOST)
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
   camera is kept open while a client is connected and closed again some time after the last one leaves.
 """
@@ -110,6 +110,7 @@ PORT = endpoints.PANEL_PORT
 SUPERVISOR_PORT = endpoints.SUPERVISOR_PORT
 JETSON_APP_HOST = endpoints.JETSON_APP_HOST
 JETSON_APP_PORT = endpoints.JETSON_APP_PORT
+JETSON_FRAME_HOST = endpoints.JETSON_FRAME_HOST
 JETSON_FRAME_PORT = endpoints.JETSON_FRAME_PORT
 
 STATUS_INTERVAL = 0.5    # seconds between two status messages (server default)

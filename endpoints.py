@@ -25,7 +25,8 @@ SUPERVISOR_PORT = 65437        # touch panel: system stats and recovery actions 
 # On the Jetson itself (the touch panel runs there too), not on the wired link.
 JETSON_APP_HOST = '127.0.0.1'
 JETSON_APP_PORT = 65438        # touch panel: thread health of the Jetson main app (Jetson main app -> panel)
-JETSON_FRAME_PORT = 65439      # touch panel HUD: arm camera JPEG frames (Jetson main app -> panel)
+JETSON_FRAME_HOST = JETSON_APP_HOST
+JETSON_FRAME_PORT = 65439     # touch panel HUD: arm camera JPEG frames (Jetson main app -> panel)
 
 # Audio formats (mono int16 PCM). The detailed ALSA capture/playback parameters stay in
 # audio_bridge_server.yaml on the RDK X3; these are the rates both sides agree on.
