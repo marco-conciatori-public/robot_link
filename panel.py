@@ -20,7 +20,30 @@ Server -> panel
                           speed_coefficient, battery_voltage, connected_controllers,
                           ros2_vr, lidar_listener, hotspot     ('active' | 'inactive' | 'processing')
                           headlight_on (bool | None, None when no headlight), internal_light_effect (int),
-                          voice_session_active, voice_session_source, jetson_command_link (bool)
+                          voice_session_active, voice_session_source, jetson_command_link (bool),
+                          seconds_since_command  float, seconds since the robot last received a command from
+                                                 anyone: a controller input (PS2 pad, VR / mobile app, body
+                                                 buttons), a panel command or a Jetson function call (voice).
+                                                 None before the first one
+                          moving               bool, the wheels were last told a non-zero speed
+                          obstacle_stop        bool, the lidar is holding the wheels back (user-controlled mode)
+                          vision               dict, the last detection of the autonomous vision mode, None
+                                               outside that mode or before its first detection:
+                            state        'tracking' | 'target_reached' | 'target_lost' | 'searching' (continuous
+                                         tracking) or 'found' | 'not_found' (stop and go)
+                            num_targets  int; confidence float [0, 1]
+                            target_x, target_y  float [-1, 1], where the target is in the RDK X3 camera
+                                         image: x > 0 left of the centre, y > 0 below it (0 without a target)
+                            age          float, seconds since that detection
+                          target_reached_count int, +1 each time the vision mode reaches its target (the jingle)
+                          attitude             dict: roll, pitch, yaw (degrees, IMU), None when not read
+                          lidar                dict, the lidar's obstacles by sector, None while the lidar
+                                               listener is off:
+                            sector_angle  float, degrees per sector
+                            distances     list, one per sector counter-clockwise from straight ahead (sector 0
+                                          covers 0 to sector_angle degrees), metres, None where nothing is
+                                          within range
+                            range         float, metres: farther obstacles are not reported
                         threads             list of dicts, one per main-app thread (thread_health.snapshot()):
                           name, state ('ok' | 'warning' | 'error' | 'stopped'), reason, alive,
                           seconds_since_beat, beat_count, uptime, last_error, seconds_since_error,
@@ -66,6 +89,19 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                            seq, time, uptime   as in MSG_STATUS (uptime: seconds since the Jetson main app started)
                            threads             list of dicts, one per Jetson main-app thread, as in MSG_STATUS
                            threads_summary     dict, number of threads per state
+                           voice               dict, the voice interaction:
+                             enabled    bool (enable_voice_interaction)
+                             state      'idle' | 'listening' (push-to-talk held) | 'thinking' (a request is
+                                        being answered: reasoning, then speech synthesis)
+                             mic_level  float [0, 1], loudness of the microphone over the last moment
+                             speech     list of the clips being played or waiting to be: start (float, Jetson
+                                        time.time() of its first sample), interval (float, seconds per level),
+                                        levels (list of int 0-100, loudness). On the Jetson clock, which the
+                                        panel shares: it follows the speech by itself between two statuses
+
+Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_APP_HOST)
+  No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
+  camera is kept open while a client is connected and closed again some time after the last one leaves.
 """
 
 from . import endpoints
@@ -74,12 +110,14 @@ PORT = endpoints.PANEL_PORT
 SUPERVISOR_PORT = endpoints.SUPERVISOR_PORT
 JETSON_APP_HOST = endpoints.JETSON_APP_HOST
 JETSON_APP_PORT = endpoints.JETSON_APP_PORT
+JETSON_FRAME_PORT = endpoints.JETSON_FRAME_PORT
 
 STATUS_INTERVAL = 0.5    # seconds between two status messages (server default)
 HEARTBEAT_TIMEOUT = 3.0  # seconds without a status before the panel shows "main app down"
 SUPERVISOR_STATUS_INTERVAL = 2.0
 SUPERVISOR_HEARTBEAT_TIMEOUT = 6.0  # seconds without a system status before the panel shows "RDK X3 unreachable"
-JETSON_APP_STATUS_INTERVAL = 1.0
+# twice a second: the panel's face reacts to the voice state (listening, thinking, speaking) from this status
+JETSON_APP_STATUS_INTERVAL = 0.5
 JETSON_APP_HEARTBEAT_TIMEOUT = 4.0  # seconds without a status before the panel shows "Jetson main app down"
 
 # message names, server -> panel
