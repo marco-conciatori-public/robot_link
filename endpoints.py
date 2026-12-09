@@ -22,6 +22,10 @@ SPEAKER_PLAYBACK_PORT = 65435  # TTS playback (Jetson -> RDK X3)
 PANEL_PORT = 65436             # touch panel: status out, commands in (RDK X3 main app <-> panel)
 SUPERVISOR_PORT = 65437        # touch panel: system stats and recovery actions (RDK X3 supervisor <-> panel)
 
+# On the Jetson itself (the touch panel runs there too), not on the wired link.
+JETSON_APP_HOST = '127.0.0.1'
+JETSON_APP_PORT = 65438        # touch panel: thread health of the Jetson main app (Jetson main app -> panel)
+
 # Audio formats (mono int16 PCM). The detailed ALSA capture/playback parameters stay in
 # audio_bridge_server.yaml on the RDK X3; these are the rates both sides agree on.
 MIC_SAMPLE_RATE = 16000

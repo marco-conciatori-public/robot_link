@@ -2,7 +2,8 @@
 Messages of the touch panel links. The touch panel (on the Jetson) is the client of two servers on the RDK X3:
   - the main app's panel endpoint (PORT): robot state, robot commands;
   - the supervisor (SUPERVISOR_PORT): system state, recovery actions. A separate service, so it still answers
-    when the main app is down.
+    when the main app is down;
+and of one on the Jetson itself, the Jetson main app (JETSON_APP_PORT on JETSON_APP_HOST): its thread health.
 
 Framing is protocol.send_command / recv_command: every message is a JSON object {"name": <str>, "args": <dict>}.
 This module is the one place that names the messages and the commands, so the two sides cannot drift apart.
@@ -58,23 +59,35 @@ Panel -> supervisor
   one of SUPERVISOR_COMMANDS as the message name. args: {"id": ...} plus:
     SUP_CMD_GET_LOG     "lines": int (optional), result data: {"lines": [str, ...]}, oldest first
     SUP_CMD_REBOOT, SUP_CMD_SHUTDOWN   "confirm": true (required, refused otherwise)
+
+Jetson main app -> panel (status_link.StatusServer; takes no commands)
+  MSG_JETSON_APP_STATUS  sent every JETSON_APP_STATUS_INTERVAL seconds, also a heartbeat
+                         (JETSON_APP_HEARTBEAT_TIMEOUT). args:
+                           seq, time, uptime   as in MSG_STATUS (uptime: seconds since the Jetson main app started)
+                           threads             list of dicts, one per Jetson main-app thread, as in MSG_STATUS
+                           threads_summary     dict, number of threads per state
 """
 
 from . import endpoints
 
 PORT = endpoints.PANEL_PORT
 SUPERVISOR_PORT = endpoints.SUPERVISOR_PORT
+JETSON_APP_HOST = endpoints.JETSON_APP_HOST
+JETSON_APP_PORT = endpoints.JETSON_APP_PORT
 
 STATUS_INTERVAL = 0.5    # seconds between two status messages (server default)
 HEARTBEAT_TIMEOUT = 3.0  # seconds without a status before the panel shows "main app down"
 SUPERVISOR_STATUS_INTERVAL = 2.0
 SUPERVISOR_HEARTBEAT_TIMEOUT = 6.0  # seconds without a system status before the panel shows "RDK X3 unreachable"
+JETSON_APP_STATUS_INTERVAL = 1.0
+JETSON_APP_HEARTBEAT_TIMEOUT = 4.0  # seconds without a status before the panel shows "Jetson main app down"
 
 # message names, server -> panel
 MSG_STATUS = 'status'
 MSG_COMMAND_RESULT = 'command_result'
 MSG_SYSTEM_STATUS = 'system_status'
 MSG_POWER_OFF = 'power_off'
+MSG_JETSON_APP_STATUS = 'jetson_app_status'
 
 # MSG_POWER_OFF reasons
 POWER_OFF_REASON_PANEL = 'panel'
