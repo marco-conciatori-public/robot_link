@@ -36,7 +36,11 @@ Server -> panel
                                          image: x > 0 left of the centre, y > 0 below it (0 without a target)
                             age          float, seconds since that detection
                           target_reached_count int, +1 each time the vision mode reaches its target (the jingle)
-                          attitude             dict: roll, pitch, yaw (degrees, IMU), None when not read
+                          attitude             dict: roll, pitch, yaw (degrees, IMU), None when not read. roll > 0:
+                                               the right side down, pitch > 0: the front up (both from the
+                                               accelerometer: the motor board gives only the yaw). yaw is the
+                                               board's integrated gyro: a heading since power-on, drifting
+                                               (~15°/min), not a compass
                           lidar                dict, the lidar's obstacles by sector, None while the lidar
                                                listener is off:
                             sector_angle  float, degrees per sector
