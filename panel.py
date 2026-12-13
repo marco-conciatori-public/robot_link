@@ -16,7 +16,8 @@ Server -> panel
                         time                float, RDK X3 wall clock (time.time())
                         uptime              float, seconds since the main app started
                         robot               dict, robot state:
-                          mode, sub_mode, modes, target, targets, vision_model, vision_models,
+                          mode, sub_mode, modes, target, targets, vision_model, vision_models (mode and
+                            sub_mode: the MODE_ and SUB_MODE_ values below, and others only shown),
                           speed_coefficient, battery_voltage, connected_controllers,
                           ros2_vr, lidar_listener, hotspot     ('active' | 'inactive' | 'processing')
                           headlight_on (bool | None, None when no headlight), internal_light_effect (int),
@@ -27,8 +28,8 @@ Server -> panel
                                                  None before the first one
                           moving               bool, the wheels were last told a non-zero speed
                           obstacle_stop        bool, the lidar is holding the wheels back (user-controlled mode)
-                          vision               dict, the last detection of the autonomous vision mode, None
-                                               outside that mode or before its first detection:
+                          vision               dict, the last detection of the vision sub-mode, None
+                                               outside it or before its first detection:
                             state        'tracking' | 'target_reached' | 'target_lost' | 'searching' (continuous
                                          tracking) or 'found' | 'not_found' (stop and go)
                             num_targets  int; confidence float [0, 1]
@@ -151,6 +152,13 @@ MSG_COMMAND_RESULT = 'command_result'
 MSG_SYSTEM_STATUS = 'system_status'
 MSG_POWER_OFF = 'power_off'
 MSG_JETSON_APP_STATUS = 'jetson_app_status'
+
+# the robot's "mode" and "sub_mode" in MSG_STATUS that the panel acts on, also used by the RDK X3 main app. The
+# autonomous mode has two sub-modes, the vision tracking (it drives the wheels) and the card drafting (motors off)
+MODE_USER_CONTROLLED = 'user_controlled'
+MODE_AUTONOMOUS = 'autonomous'
+SUB_MODE_VISION = 'vision'
+SUB_MODE_DRAFTING = 'drafting'
 
 # "draft" state in MSG_JETSON_APP_STATUS
 DRAFT_STARTING = 'starting'

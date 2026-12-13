@@ -36,6 +36,12 @@ def test_draft_states_are_distinct():
     assert len(set(_values(panel, 'DRAFT_'))) == 4
 
 
+def test_the_drafting_sub_mode_is_named_once():
+    # the RDK X3 checks the sub-mode by the panel's name before it forwards a look (drafting.CMD_DRAFT_LOOK)
+    assert panel.SUB_MODE_DRAFTING not in (panel.SUB_MODE_VISION, panel.MODE_AUTONOMOUS, panel.MODE_USER_CONTROLLED)
+    assert len(set(_values(panel, 'MODE_') + _values(panel, 'SUB_MODE_'))) == 4
+
+
 if __name__ == '__main__':
     tests = [value for name, value in sorted(globals().items()) if name.startswith('test_')]
     failures = 0
