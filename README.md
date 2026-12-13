@@ -17,6 +17,7 @@ truth for everything that must match on both sides, so the two can never drift a
 | `common.py`   | `pretty_print_dict`, `print_exception`. |
 | `endpoints.py`| Canonical host, ports, and audio sample rates. |
 | `panel.py`    | Touch panel link: message names, command names and the status layout (RDK X3 main app <-> panel). |
+| `drafting.py` | Card drafting on the command channel: the messages between the RDK X3, which owns the drafting sub-mode, and the Jetson, which recognises the cards. |
 | `status_link.py` | `Link`: reconnecting client of the panel endpoint, the supervisor or a `StatusServer` (latest status + freshness, command results, other messages to callbacks). `StatusServer`: pushes a status to every client at a fixed interval, no commands (the Jetson main app's thread health for the panel). |
 | `thread_health.py` | Per-process thread health registry (`beat`, `report_exception`, `mark_stopped`, `snapshot`): each main app's threads report here, the touch panel shows them. Each program reads its thresholds with `configure(yaml_path)`. |
 

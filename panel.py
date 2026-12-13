@@ -59,6 +59,10 @@ Server -> panel
 Panel -> server
   one of COMMANDS as the message name. args: {"id": <anything JSON>} (optional, echoed in the result).
   Commands take no other arguments.
+  CMD_DRAFT_LOOK      "look and choose" in the drafting sub-mode: forwarded to the Jetson (drafting.CMD_DRAFT_LOOK),
+                      refused (ok false, with the reason) outside that sub-mode or while the Jetson is not
+                      connected. Its result says only that the look was asked for; the look itself shows in the
+                      Jetson app status ("draft") and frames.
 
 Supervisor -> panel
   MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
@@ -102,10 +106,26 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                         time.time() of its first sample), interval (float, seconds per level),
                                         levels (list of int 0-100, loudness). On the Jetson clock, which the
                                         panel shares: it follows the speech by itself between two statuses
+                           draft               dict, the card drafting, None outside the drafting sub-mode:
+                             state      DRAFT_STARTING (taking the camera, settling its focus, loading the
+                                        database), DRAFT_READY (waiting for a look), DRAFT_LOOKING (capturing and
+                                        recognising) or DRAFT_ERROR
+                             error      str, why it is in DRAFT_ERROR (no camera, ...), None otherwise
+                             look_count int, +1 each time a look finishes, so a new result is told from the last
+                             last_look  dict, the last look that finished, None before the first:
+                               mat_found   bool, the mat's markers were found (nothing else is looked for
+                                           without them)
+                               cards       list of str, the names of the cards recognised, as said aloud
+                               unreadable  int, card-shaped things it could not name, which it asks about
+                                           rather than guess
+                               seconds     float, capture and recognition
 
 Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_FRAME_HOST)
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
   camera is kept open while a client is connected and closed again some time after the last one leaves.
+  In the drafting sub-mode (status "draft" not None) the frames are the drafting view instead, drawn by the
+  Jetson: at least one per finished look, its capture with the recognised cards outlined. The drafting keeps
+  the camera for itself then, so there is no live view to wait for.
 """
 
 from . import endpoints
@@ -132,6 +152,12 @@ MSG_SYSTEM_STATUS = 'system_status'
 MSG_POWER_OFF = 'power_off'
 MSG_JETSON_APP_STATUS = 'jetson_app_status'
 
+# "draft" state in MSG_JETSON_APP_STATUS
+DRAFT_STARTING = 'starting'
+DRAFT_READY = 'ready'
+DRAFT_LOOKING = 'looking'
+DRAFT_ERROR = 'error'
+
 # MSG_POWER_OFF reasons
 POWER_OFF_REASON_PANEL = 'panel'
 POWER_OFF_REASON_BUTTONS = 'buttons'
@@ -152,6 +178,7 @@ CMD_LIGHTS_OFF = 'lights_off'
 CMD_TOGGLE_LIDAR = 'toggle_lidar'
 CMD_TOGGLE_HOTSPOT = 'toggle_hotspot'
 CMD_TOGGLE_ROS2 = 'toggle_ros2'
+CMD_DRAFT_LOOK = 'draft_look'  # only in the drafting sub-mode; the RDK X3 forwards it to the Jetson
 
 COMMANDS = (
     CMD_STOP,
@@ -169,6 +196,7 @@ COMMANDS = (
     CMD_TOGGLE_LIDAR,
     CMD_TOGGLE_HOTSPOT,
     CMD_TOGGLE_ROS2,
+    CMD_DRAFT_LOOK,
 )
 
 # commands, panel -> supervisor
