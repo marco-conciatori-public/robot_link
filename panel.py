@@ -18,8 +18,11 @@ Server -> panel
                         robot               dict, robot state:
                           mode, sub_mode, modes, target, targets, vision_model, vision_models (mode and
                             sub_mode: the MODE_ and SUB_MODE_ values below, and others only shown),
-                          speed_coefficient, battery_voltage, connected_controllers,
+                          speed_coefficient, connected_controllers,
                           ros2_vr, lidar_listener, hotspot     ('active' | 'inactive' | 'processing')
+                          battery_voltage      float, volts, the RDK X3 battery smoothed (battery.BatteryGauge:
+                                               a one-minute average, readings with the wheels turning left out)
+                          battery_percent      int 0-100, its charge from that voltage, in steps (5% by default)
                           headlight_on (bool | None, None when no headlight), internal_light_effect (int),
                           voice_session_active, voice_session_source, jetson_command_link (bool),
                           seconds_since_command  float, seconds since the robot last received a command from
