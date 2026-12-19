@@ -68,6 +68,7 @@ Panel -> server
                       connected. Its result says only that the look was asked for; the look itself shows in the
                       Jetson app status ("draft") and frames. Asked while the drafting guides the parking
                       (DRAFT_PARKING), it ends the parking where the robot stands, and the look follows the focus.
+                      A look that cannot see the whole mat brings the parking back, then the focus again.
 
 Supervisor -> panel
   MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
@@ -114,12 +115,14 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                            draft               dict, the card drafting, None outside the drafting sub-mode:
                              state      DRAFT_STARTING (taking the camera, settling its focus, loading the
                                         database), DRAFT_PARKING (the camera live, guiding the robot's parking
-                                        until the mat sits in the frame, before the focus is settled),
+                                        until the mat sits in the frame, before the focus is settled; on
+                                        entering, and again after a look that could not see the whole mat),
                                         DRAFT_READY (waiting for a look), DRAFT_LOOKING (capturing and
                                         recognising) or DRAFT_ERROR
                              error      str, why it is in DRAFT_ERROR (no camera, ...), None otherwise
-                             parking    dict, the parking advice of the last live frame, None outside
-                                        DRAFT_PARKING (mtg_cube_draft's runtime/parking.py):
+                             parking    dict, the parking advice shown, None outside DRAFT_PARKING
+                                        (mtg_cube_draft's runtime/parking.py); a new move replaces it only
+                                        once it has held for a moment, so a flickering marker cannot flip it:
                                ok          bool, the mat sits in the frame with room to spare
                                move        str, what to do: parked, left, right, closer, back, turn_left,
                                            turn_right, find (no mat in sight) or uncover (a marker covered)
