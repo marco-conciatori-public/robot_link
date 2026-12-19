@@ -140,6 +140,11 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                pick        str, the name of the card the robot takes, as in cards; None
                                            when there is none: no card read, one it could not read (it
                                            asks rather than pick blind), or the mat not whole in the frame
+                               pack_number int, the pack of the draft this look's pack belongs to (a
+                                           round of packs starts full, mtg_cube_draft PLAN 3.1); None
+                                           when the look placed nothing: no card, or the mat not whole
+                               pick_number int, the pick within that pack: 1 at a full pack, one more
+                                           for each card fewer; None as pack_number
 
 Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_FRAME_HOST)
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
