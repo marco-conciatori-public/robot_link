@@ -131,10 +131,15 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                              last_look  dict, the last look that finished, None before the first:
                                mat_found   bool, the mat's markers were found (nothing else is looked for
                                            without them)
+                               mat_whole   bool, the mat's printed field lay whole in the frame; a look
+                                           without it brings the parking back (DRAFT_PARKING)
                                cards       list of str, the names of the cards recognised, as said aloud
                                unreadable  int, card-shaped things it could not name, which it asks about
                                            rather than guess
                                seconds     float, capture and recognition
+                               pick        str, the name of the card the robot takes, as in cards; None
+                                           when there is none: no card read, one it could not read (it
+                                           asks rather than pick blind), or the mat not whole in the frame
 
 Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_FRAME_HOST)
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
@@ -143,10 +148,10 @@ Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JE
   Jetson: while it guides the parking (DRAFT_PARKING), the camera live, a few frames a second, with the mat's
   field outlined and the frame less the room it needs marked; then a still once the focus is set and at least
   one per finished look: the mat seen from above, warped with the recogniser's homography to the sheet's
-  proportions, the cards read outlined in green and those it could not in red (the capture as it is when the
-  mat was not found). Only the picture comes from the Jetson: the strip beside it (state, LOOK, the names, and
-  in phase 2 the pick) the panel draws from the status. The drafting keeps the camera for itself, so outside
-  the parking there is no live view to wait for.
+  proportions, the cards read outlined in green, the pick outlined thick in PICK_COLOUR, and those it
+  could not read in red (the capture as it is when the mat was not found). Only the picture comes from the
+  Jetson: the strip beside it (state, LOOK, the pick's name, the names) the panel draws from the status. The
+  drafting keeps the camera for itself, so outside the parking there is no live view to wait for.
 """
 
 from . import endpoints
@@ -186,6 +191,10 @@ DRAFT_PARKING = 'parking'
 DRAFT_READY = 'ready'
 DRAFT_LOOKING = 'looking'
 DRAFT_ERROR = 'error'
+# RGB: the pick's thick outline on the drafting picture (the Jetson) and its name in the strip (the panel), one
+# colour so the two read as one thing. Cyan: apart from the green of the cards read, the red of those not, and
+# the amber of the parking
+PICK_COLOUR = (40, 200, 255)
 
 # MSG_POWER_OFF reasons
 POWER_OFF_REASON_PANEL = 'panel'
