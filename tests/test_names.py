@@ -33,7 +33,7 @@ def test_names_are_unique_within_a_list():
 
 
 def test_draft_states_are_distinct():
-    assert len(set(_values(panel, 'DRAFT_'))) == 4
+    assert len(set(_values(panel, 'DRAFT_'))) == 5
 
 
 def test_the_drafting_sub_mode_is_named_once():

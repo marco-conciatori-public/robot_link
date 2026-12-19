@@ -66,7 +66,8 @@ Panel -> server
   CMD_DRAFT_LOOK      "look and choose" in the drafting sub-mode: forwarded to the Jetson (drafting.CMD_DRAFT_LOOK),
                       refused (ok false, with the reason) outside that sub-mode or while the Jetson is not
                       connected. Its result says only that the look was asked for; the look itself shows in the
-                      Jetson app status ("draft") and frames.
+                      Jetson app status ("draft") and frames. Asked while the drafting guides the parking
+                      (DRAFT_PARKING), it ends the parking where the robot stands, and the look follows the focus.
 
 Supervisor -> panel
   MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
@@ -112,9 +113,17 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                         panel shares: it follows the speech by itself between two statuses
                            draft               dict, the card drafting, None outside the drafting sub-mode:
                              state      DRAFT_STARTING (taking the camera, settling its focus, loading the
-                                        database), DRAFT_READY (waiting for a look), DRAFT_LOOKING (capturing and
+                                        database), DRAFT_PARKING (the camera live, guiding the robot's parking
+                                        until the mat sits in the frame, before the focus is settled),
+                                        DRAFT_READY (waiting for a look), DRAFT_LOOKING (capturing and
                                         recognising) or DRAFT_ERROR
                              error      str, why it is in DRAFT_ERROR (no camera, ...), None otherwise
+                             parking    dict, the parking advice of the last live frame, None outside
+                                        DRAFT_PARKING (mtg_cube_draft's runtime/parking.py):
+                               ok          bool, the mat sits in the frame with room to spare
+                               move        str, what to do: parked, left, right, closer, back, turn_left,
+                                           turn_right, find (no mat in sight) or uncover (a marker covered)
+                               instruction str, the same as a sentence, in the robot's own terms
                              look_count int, +1 each time a look finishes, so a new result is told from the last
                              last_look  dict, the last look that finished, None before the first:
                                mat_found   bool, the mat's markers were found (nothing else is looked for
@@ -128,8 +137,10 @@ Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JE
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
   camera is kept open while a client is connected and closed again some time after the last one leaves.
   In the drafting sub-mode (status "draft" not None) the frames are the drafting view instead, drawn by the
-  Jetson: at least one per finished look, its capture with the recognised cards outlined. The drafting keeps
-  the camera for itself then, so there is no live view to wait for.
+  Jetson: while it guides the parking (DRAFT_PARKING), the camera live, a few frames a second, with the mat's
+  field outlined and the frame less the room it needs marked; then at least one per finished look, its capture
+  with the recognised cards outlined. The drafting keeps the camera for itself, so outside the parking there
+  is no live view to wait for.
 """
 
 from . import endpoints
@@ -165,6 +176,7 @@ SUB_MODE_DRAFTING = 'drafting'
 
 # "draft" state in MSG_JETSON_APP_STATUS
 DRAFT_STARTING = 'starting'
+DRAFT_PARKING = 'parking'
 DRAFT_READY = 'ready'
 DRAFT_LOOKING = 'looking'
 DRAFT_ERROR = 'error'
