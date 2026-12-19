@@ -141,9 +141,12 @@ Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JE
   camera is kept open while a client is connected and closed again some time after the last one leaves.
   In the drafting sub-mode (status "draft" not None) the frames are the drafting view instead, drawn by the
   Jetson: while it guides the parking (DRAFT_PARKING), the camera live, a few frames a second, with the mat's
-  field outlined and the frame less the room it needs marked; then at least one per finished look, its capture
-  with the recognised cards outlined. The drafting keeps the camera for itself, so outside the parking there
-  is no live view to wait for.
+  field outlined and the frame less the room it needs marked; then a still once the focus is set and at least
+  one per finished look: the mat seen from above, warped with the recogniser's homography to the sheet's
+  proportions, the cards read outlined in green and those it could not in red (the capture as it is when the
+  mat was not found). Only the picture comes from the Jetson: the strip beside it (state, LOOK, the names, and
+  in phase 2 the pick) the panel draws from the status. The drafting keeps the camera for itself, so outside
+  the parking there is no live view to wait for.
 """
 
 from . import endpoints
