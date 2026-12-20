@@ -69,6 +69,9 @@ Panel -> server
                       Jetson app status ("draft") and frames. Asked while the drafting guides the parking
                       (DRAFT_PARKING), it ends the parking where the robot stands, and the look follows the focus.
                       A look that cannot see the whole mat brings the parking back, then the focus again.
+  CMD_DRAFT_NEW       "new draft" in the drafting sub-mode: the robot's pool emptied, the next look pack 1, pick 1.
+                      Forwarded to the Jetson (drafting.CMD_DRAFT_NEW) and refused as CMD_DRAFT_LOOK is; the
+                      panel asks for a second tap before sending it, as for its other buttons that lose state.
 
 Supervisor -> panel
   MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
@@ -222,6 +225,7 @@ CMD_TOGGLE_LIDAR = 'toggle_lidar'
 CMD_TOGGLE_HOTSPOT = 'toggle_hotspot'
 CMD_TOGGLE_ROS2 = 'toggle_ros2'
 CMD_DRAFT_LOOK = 'draft_look'  # only in the drafting sub-mode; the RDK X3 forwards it to the Jetson
+CMD_DRAFT_NEW = 'draft_new'  # as CMD_DRAFT_LOOK
 
 COMMANDS = (
     CMD_STOP,
@@ -240,6 +244,7 @@ COMMANDS = (
     CMD_TOGGLE_HOTSPOT,
     CMD_TOGGLE_ROS2,
     CMD_DRAFT_LOOK,
+    CMD_DRAFT_NEW,
 )
 
 # commands, panel -> supervisor

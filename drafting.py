@@ -16,6 +16,9 @@ RDK X3 -> Jetson
   CMD_DRAFT_LOOK      no args. "Look and choose": capture the mat and recognise the pack on it. The RDK X3
                       sends it only in the drafting sub-mode, forwarding panel.CMD_DRAFT_LOOK (and any other
                       trigger it gains, such as a button on the robot's body).
+  CMD_DRAFT_NEW       no args. A new draft: the pool empty, the next look the first pick of pack 1. The RDK X3
+                      sends it only in the drafting sub-mode, forwarding panel.CMD_DRAFT_NEW. Entering the
+                      sub-mode starts a new draft as well.
 
 Jetson -> RDK X3
   Nothing yet. The Jetson shows the drafting on the touch panel itself (panel.MSG_JETSON_APP_STATUS, the
@@ -26,8 +29,10 @@ Jetson -> RDK X3
 # commands, RDK X3 -> Jetson
 CMD_SET_DRAFT_MODE = 'set_draft_mode'
 CMD_DRAFT_LOOK = 'draft_look'
+CMD_DRAFT_NEW = 'draft_new'
 
 RDK_X3_TO_JETSON = (
     CMD_SET_DRAFT_MODE,
     CMD_DRAFT_LOOK,
+    CMD_DRAFT_NEW,
 )
