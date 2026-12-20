@@ -146,6 +146,11 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                              taken_back dict, the look the last CMD_DRAFT_UNDO took back, until the next
                                         look or a new draft; None otherwise. last_look is None meanwhile:
                                pack_number, pick_number  int, where that look fell
+                             resumed    dict, the draft kept on disk that entering went on with
+                                        (mtg_cube_draft PLAN 3.5), until the next look, an undo or a new
+                                        draft; None otherwise. last_look is None meanwhile:
+                               pack_number, pick_number  int, where its last look fell
+                               drafted     int, the cards it has, the pick from that pack included
                              look_count int, +1 each time a look finishes, so a new result is told from the last
                              last_look  dict, the last look that finished, None before the first:
                                mat_found   bool, the mat's markers were found (nothing else is looked for
