@@ -72,6 +72,10 @@ Panel -> server
   CMD_DRAFT_NEW       "new draft" in the drafting sub-mode: the robot's pool emptied, the next look pack 1, pick 1.
                       Forwarded to the Jetson (drafting.CMD_DRAFT_NEW) and refused as CMD_DRAFT_LOOK is; the
                       panel asks for a second tap before sending it, as for its other buttons that lose state.
+  CMD_DRAFT_UNDO      "undo" in the drafting sub-mode: the last look the draft went on with taken back, its pick
+                      and the pool as they were before it (mtg_cube_draft PLAN 3.4); again, the look before.
+                      Forwarded to the Jetson (drafting.CMD_DRAFT_UNDO) and refused as CMD_DRAFT_LOOK is; the
+                      panel asks for a second tap, as for CMD_DRAFT_NEW, and offers it once draft.started.
   CMD_DRAFT_MORE_PLAYERS, CMD_DRAFT_FEWER_PLAYERS
                       the players at the table, the robot included, one more or one fewer (from 1 to
                       mtg_cube_draft's draft_state.MAX_PLAYERS): which pack is due back follows from it.
@@ -138,7 +142,10 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                              players    int, the players the draft goes by (mtg_cube_draft PLAN 3.3); None
                                         when not known, after a pack was not back when due: the first pack
                                         back then says how many
-                             started    bool, a look has been placed in this draft
+                             started    bool, a look has been placed in this draft (and not taken back)
+                             taken_back dict, the look the last CMD_DRAFT_UNDO took back, until the next
+                                        look or a new draft; None otherwise. last_look is None meanwhile:
+                               pack_number, pick_number  int, where that look fell
                              look_count int, +1 each time a look finishes, so a new result is told from the last
                              last_look  dict, the last look that finished, None before the first:
                                mat_found   bool, the mat's markers were found (nothing else is looked for
@@ -246,6 +253,7 @@ CMD_TOGGLE_HOTSPOT = 'toggle_hotspot'
 CMD_TOGGLE_ROS2 = 'toggle_ros2'
 CMD_DRAFT_LOOK = 'draft_look'  # only in the drafting sub-mode; the RDK X3 forwards it to the Jetson
 CMD_DRAFT_NEW = 'draft_new'  # as CMD_DRAFT_LOOK
+CMD_DRAFT_UNDO = 'draft_undo'  # as CMD_DRAFT_LOOK
 CMD_DRAFT_MORE_PLAYERS = 'draft_more_players'  # as CMD_DRAFT_LOOK
 CMD_DRAFT_FEWER_PLAYERS = 'draft_fewer_players'  # as CMD_DRAFT_LOOK
 
@@ -267,6 +275,7 @@ COMMANDS = (
     CMD_TOGGLE_ROS2,
     CMD_DRAFT_LOOK,
     CMD_DRAFT_NEW,
+    CMD_DRAFT_UNDO,
     CMD_DRAFT_MORE_PLAYERS,
     CMD_DRAFT_FEWER_PLAYERS,
 )

@@ -19,6 +19,9 @@ RDK X3 -> Jetson
   CMD_DRAFT_NEW       no args. A new draft: the pool empty, the next look the first pick of pack 1. The RDK X3
                       sends it only in the drafting sub-mode, forwarding panel.CMD_DRAFT_NEW. Entering the
                       sub-mode starts a new draft as well.
+  CMD_DRAFT_UNDO      no args. The last look the draft went on with taken back (mtg_cube_draft PLAN 3.4): the
+                      draft as it was before it; again, the look before. The RDK X3 sends it only in the
+                      drafting sub-mode, forwarding panel.CMD_DRAFT_UNDO.
   CMD_DRAFT_PLAYERS   args: change (int, 1 or -1). One player more or fewer at the table, the robot
                       included, kept from 1 to mtg_cube_draft's draft_state.MAX_PLAYERS; the Jetson keeps
                       the number for the drafts after too, until its app restarts. The RDK X3 sends it only
@@ -35,11 +38,13 @@ Jetson -> RDK X3
 CMD_SET_DRAFT_MODE = 'set_draft_mode'
 CMD_DRAFT_LOOK = 'draft_look'
 CMD_DRAFT_NEW = 'draft_new'
+CMD_DRAFT_UNDO = 'draft_undo'
 CMD_DRAFT_PLAYERS = 'draft_players'
 
 RDK_X3_TO_JETSON = (
     CMD_SET_DRAFT_MODE,
     CMD_DRAFT_LOOK,
     CMD_DRAFT_NEW,
+    CMD_DRAFT_UNDO,
     CMD_DRAFT_PLAYERS,
 )
