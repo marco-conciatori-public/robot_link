@@ -72,6 +72,11 @@ Panel -> server
   CMD_DRAFT_NEW       "new draft" in the drafting sub-mode: the robot's pool emptied, the next look pack 1, pick 1.
                       Forwarded to the Jetson (drafting.CMD_DRAFT_NEW) and refused as CMD_DRAFT_LOOK is; the
                       panel asks for a second tap before sending it, as for its other buttons that lose state.
+  CMD_DRAFT_MORE_PLAYERS, CMD_DRAFT_FEWER_PLAYERS
+                      the players at the table, the robot included, one more or one fewer (from 1 to
+                      mtg_cube_draft's draft_state.MAX_PLAYERS): which pack is due back follows from it.
+                      Forwarded to the Jetson (drafting.CMD_DRAFT_PLAYERS) and refused as CMD_DRAFT_LOOK is.
+                      The panel offers them until the draft's first look (status draft.started).
 
 Supervisor -> panel
   MSG_SYSTEM_STATUS   sent every SUPERVISOR_STATUS_INTERVAL seconds, also a heartbeat (SUPERVISOR_HEARTBEAT_TIMEOUT).
@@ -130,6 +135,10 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                move        str, what to do: parked, left, right, closer, back, turn_left,
                                            turn_right, find (no mat in sight) or uncover (a marker covered)
                                instruction str, the same as a sentence, in the robot's own terms
+                             players    int, the players the draft goes by (mtg_cube_draft PLAN 3.3); None
+                                        when not known, after a pack was not back when due: the first pack
+                                        back then says how many
+                             started    bool, a look has been placed in this draft
                              look_count int, +1 each time a look finishes, so a new result is told from the last
                              last_look  dict, the last look that finished, None before the first:
                                mat_found   bool, the mat's markers were found (nothing else is looked for
@@ -142,10 +151,21 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                seconds     float, capture and recognition
                                pick        str, the name of the card the robot takes, as in cards; None
                                            when there is none: no card read, one it could not read (it
-                                           asks rather than pick blind), or the mat not whole in the frame
+                                           asks rather than pick blind), a doubt, or the mat not whole in
+                                           the frame. With taken, the pick made before
+                               taken       bool, the pick was already taken out of this pack: LOOK tapped
+                                           again before the pack went on, so no new pick
+                               doubt       str, what does not add up about the look (mtg_cube_draft PLAN
+                                           3.3: a count, a card already drafted or in another pack, a pack
+                                           back early or late), its cards in question outlined in red; the
+                                           look is not placed and nothing is picked until the same look
+                                           again confirms it. None when all adds up
+                               confirmed   bool, the look had the doubt of the look before (still in
+                                           doubt), so it was placed all the same
                                pack_number int, the pack of the draft this look's pack belongs to (a
                                            round of packs starts full, mtg_cube_draft PLAN 3.1); None
-                                           when the look placed nothing: no card, or the mat not whole
+                                           when the look placed nothing: no card, a doubt, or the mat
+                                           not whole
                                pick_number int, the pick within that pack: 1 at a full pack, one more
                                            for each card fewer; None as pack_number
 
@@ -157,7 +177,7 @@ Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JE
   field outlined and the frame less the room it needs marked; then a still once the focus is set and at least
   one per finished look: the mat seen from above, warped with the recogniser's homography to the sheet's
   proportions, the cards read outlined in green, the pick outlined thick in PICK_COLOUR, and those it
-  could not read in red (the capture as it is when the mat was not found). Only the picture comes from the
+  could not read or doubts in red (the capture as it is when the mat was not found). Only the picture comes from the
   Jetson: the strip beside it (state, LOOK, the pick's name, the names) the panel draws from the status. The
   drafting keeps the camera for itself, so outside the parking there is no live view to wait for.
 """
@@ -226,6 +246,8 @@ CMD_TOGGLE_HOTSPOT = 'toggle_hotspot'
 CMD_TOGGLE_ROS2 = 'toggle_ros2'
 CMD_DRAFT_LOOK = 'draft_look'  # only in the drafting sub-mode; the RDK X3 forwards it to the Jetson
 CMD_DRAFT_NEW = 'draft_new'  # as CMD_DRAFT_LOOK
+CMD_DRAFT_MORE_PLAYERS = 'draft_more_players'  # as CMD_DRAFT_LOOK
+CMD_DRAFT_FEWER_PLAYERS = 'draft_fewer_players'  # as CMD_DRAFT_LOOK
 
 COMMANDS = (
     CMD_STOP,
@@ -245,6 +267,8 @@ COMMANDS = (
     CMD_TOGGLE_ROS2,
     CMD_DRAFT_LOOK,
     CMD_DRAFT_NEW,
+    CMD_DRAFT_MORE_PLAYERS,
+    CMD_DRAFT_FEWER_PLAYERS,
 )
 
 # commands, panel -> supervisor
