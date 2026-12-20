@@ -159,7 +159,10 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                pick        str, the name of the card the robot takes, as in cards; None
                                            when there is none: no card read, one it could not read (it
                                            asks rather than pick blind), a doubt, or the mat not whole in
-                                           the frame. With taken, the pick made before
+                                           the frame. With taken, the pick made before. With unreadable,
+                                           the pick from the cards read: the same pack looked at again
+                                           right after a look that could not pick for one it could not read
+                                           is the table's answer to go on without it
                                taken       bool, the pick was already taken out of this pack: LOOK tapped
                                            again before the pack went on, so no new pick
                                doubt       str, what does not add up about the look (mtg_cube_draft PLAN
@@ -175,6 +178,13 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                            not whole
                                pick_number int, the pick within that pack: 1 at a full pack, one more
                                            for each card fewer; None as pack_number
+                               spots       list of dict, one per card on the mat, those read first, for the
+                                           panel to write the names on the picture; empty when the mat was
+                                           not found. Fractions of the frame (the whole sheet from above):
+                                 name        str, as in cards; None for a card it could not read
+                                 kind        str, as outlined: read, pick, doubted or unread
+                                 x, y        float, the card's centre
+                                 width       float, the card's width across
 
 Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JETSON_FRAME_HOST)
   No JSON: each message is one JPEG image, protocol.send_message framing, sent as the camera captures it. The
