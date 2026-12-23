@@ -20,6 +20,7 @@ truth for everything that must match on both sides, so the two can never drift a
 | `drafting.py` | Card drafting on the command channel: the messages between the RDK X3, which owns the drafting sub-mode, and the Jetson, which recognises the cards. |
 | `status_link.py` | `Link`: reconnecting client of the panel endpoint, the supervisor or a `StatusServer` (latest status + freshness, command results, other messages to callbacks). `StatusServer`: pushes a status to every client at a fixed interval, no commands (the Jetson main app's thread health for the panel). |
 | `battery.py`  | Battery charge from its voltage: `lipo_percent` (LiPo discharge curve, per cell) and `BatteryGauge` (smooths a stream of readings, leaves out those under load, shows the percentage in steps with hysteresis). The RDK X3 feeds it the motor board's readings; the Jetson's own battery will use it too. |
+| `wifi.py`     | A board's Wi-Fi through NetworkManager (`nmcli`): `status`, `scan`, `connect` (a new profile brought up; a failure deletes it and goes back to the network the board was on), and the name and password checks the panel's keyboard shows. The RDK X3's supervisor and the touch panel (for the Jetson) both run it. |
 | `thread_health.py` | Per-process thread health registry (`beat`, `report_exception`, `mark_stopped`, `snapshot`): each main app's threads report here, the touch panel shows them. Each program reads its thresholds with `configure(yaml_path)`. |
 
 No ROS2 dependency, so it imports cleanly on the Jetson (no Foxy). Dependencies: standard

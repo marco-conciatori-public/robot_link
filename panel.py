@@ -1,8 +1,8 @@
 """
 Messages of the touch panel links. The touch panel (on the Jetson) is the client of two servers on the RDK X3:
   - the main app's panel endpoint (PORT): robot state, robot commands;
-  - the supervisor (SUPERVISOR_PORT): system state, recovery actions. A separate service, so it still answers
-    when the main app is down;
+  - the supervisor (SUPERVISOR_PORT): system state, recovery actions, the RDK X3's Wi-Fi. A separate service, so
+    it still answers when the main app is down;
 and of one on the Jetson itself, the Jetson main app (JETSON_APP_PORT on JETSON_APP_HOST): its thread health.
 
 Framing is protocol.send_command / recv_command: every message is a JSON object {"name": <str>, "args": <dict>}.
@@ -99,6 +99,8 @@ Supervisor -> panel
                                           'inactive' ...), sub_state, pid, restarts (since the unit was started),
                                           cpu_percent, ram_mb
                         fan               dict: state (systemd ActiveState of the fan unit)
+                        wifi              dict, the RDK X3's Wi-Fi (wifi.status(): interface, state, ssid, mode,
+                                          signal, ip), read every few seconds and right after a join
   MSG_COMMAND_RESULT  as for the panel endpoint.
   MSG_POWER_OFF       sent to every connected client right before the supervisor powers the RDK X3 off, however
                       it was asked to (SUP_CMD_SHUTDOWN, or the two buttons on the robot's body held together).
@@ -108,6 +110,14 @@ Panel -> supervisor
   one of SUPERVISOR_COMMANDS as the message name. args: {"id": ...} plus:
     SUP_CMD_GET_LOG     "lines": int (optional), result data: {"lines": [str, ...]}, oldest first
     SUP_CMD_REBOOT, SUP_CMD_SHUTDOWN   "confirm": true (required, refused otherwise)
+    SUP_CMD_WIFI_SCAN   nothing else. Result data: {"networks": [...]}, wifi.scan()'s list (ssid, signal, security,
+                        in_use). Takes seconds: the result comes when the scan is done
+    SUP_CMD_WIFI_CONNECT  "ssid": str, "password": str ('' for an open network), "security": str or None (the
+                        scan's, None for a hidden network), "hidden": bool. Joins that network (wifi.connect(): a
+                        failure deletes the new profile and goes back to the network it was on); result data:
+                        {"status": wifi.status()} once on it, or ok false with the reason ("wrong password", ...).
+                        Takes up to a minute. Refused with the hotspot on. The password is never logged.
+    The Wi-Fi commands run one at a time: another one meanwhile is refused (ok false, "busy").
 
 Jetson main app -> panel (status_link.StatusServer; takes no commands)
   MSG_JETSON_APP_STATUS  sent every JETSON_APP_STATUS_INTERVAL seconds, also a heartbeat
@@ -300,10 +310,14 @@ SUP_CMD_RESTART_MAIN_APP = 'restart_main_app'  # also clears systemd's "crashed 
 SUP_CMD_GET_LOG = 'get_log'                    # last lines of the main app journal
 SUP_CMD_REBOOT = 'reboot'                      # needs "confirm": true
 SUP_CMD_SHUTDOWN = 'shutdown'                  # needs "confirm": true; the Jetson follows (MSG_POWER_OFF)
+SUP_CMD_WIFI_SCAN = 'wifi_scan'                # the networks in range
+SUP_CMD_WIFI_CONNECT = 'wifi_connect'          # join a network: ssid, password, security, hidden
 
 SUPERVISOR_COMMANDS = (
     SUP_CMD_RESTART_MAIN_APP,
     SUP_CMD_GET_LOG,
     SUP_CMD_REBOOT,
     SUP_CMD_SHUTDOWN,
+    SUP_CMD_WIFI_SCAN,
+    SUP_CMD_WIFI_CONNECT,
 )
