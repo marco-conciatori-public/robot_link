@@ -250,3 +250,11 @@ def test_a_missing_nmcli_is_a_wifi_error(monkeypatch):
 
 if __name__ == '__main__':
     sys.exit(pytest.main([__file__, '-q']))
+
+
+def test_percent_from_dbm():
+    # as nmcli shows it: -53 dBm read on the Jetson was 67% in nmcli's list
+    assert wifi.percent_from_dbm(-53) == 67
+    assert wifi.percent_from_dbm(-10) == 100
+    assert wifi.percent_from_dbm(-20) == 100
+    assert wifi.percent_from_dbm(-95) == 30

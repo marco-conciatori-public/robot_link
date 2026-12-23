@@ -243,9 +243,15 @@ def _profile_settings(uuid: str) -> tuple:
     return fields.get('802-11-wireless.ssid') or None, fields.get('802-11-wireless.mode') or MODE_CLIENT
 
 
+def percent_from_dbm(level: float) -> int:
+    """A signal level in dBm as the percentage nmcli shows for it (NetworkManager's nl80211 conversion: -20 dBm or
+    more is 100, -90 or less is 30), so the board's own line and the scan list agree."""
+    return round(120 + max(-90.0, min(-20.0, level)))
+
+
 def _signal(interface: str):
-    """The signal, 0 to 100, from the kernel's /proc/net/wireless (no scan needed), as NetworkManager turns a level
-    in dBm into a percentage; None when it cannot be read."""
+    """The signal, 0 to 100, from the kernel's /proc/net/wireless (no scan needed), as nmcli shows it; None when
+    it cannot be read."""
     try:
         with open('/proc/net/wireless') as f:
             for line in f:
@@ -254,7 +260,7 @@ def _signal(interface: str):
                     level = float(values.split()[2].rstrip('.'))
                     if level >= 0:  # some drivers report 0..100, not dBm
                         return max(0, min(100, round(level)))
-                    return max(0, min(100, round((level + 90) * 100 / 70)))
+                    return percent_from_dbm(level)
     except (OSError, ValueError, IndexError):
         pass
     return None
