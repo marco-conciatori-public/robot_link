@@ -212,6 +212,11 @@ Jetson main app -> panel, arm camera frames for the HUD (JETSON_FRAME_PORT on JE
   could not read or doubts in red (the capture as it is when the mat was not found). Only the picture comes from the
   Jetson: the strip beside it (state, LOOK, the pick's name, the names) the panel draws from the status. The
   drafting keeps the camera for itself, so outside the parking there is no live view to wait for.
+  The other way, a client may send FRAME_CMD_FOCUS_SWEEP (protocol.send_command framing, no args) on its connection,
+  once, right after connecting: the Wi-Fi page's QR code screen does. The camera then steps its manual focus through
+  the values in the Jetson's usb_camera.yaml, one after the other and round again, for as long as that client stays
+  connected, and puts the focus back where it was when the last such client leaves. This camera focuses once when it
+  opens, then holds, so a phone held up later would stay blurred. The other clients send nothing.
 """
 
 from . import endpoints
@@ -222,6 +227,7 @@ JETSON_APP_HOST = endpoints.JETSON_APP_HOST
 JETSON_APP_PORT = endpoints.JETSON_APP_PORT
 JETSON_FRAME_HOST = endpoints.JETSON_FRAME_HOST
 JETSON_FRAME_PORT = endpoints.JETSON_FRAME_PORT
+FRAME_CMD_FOCUS_SWEEP = 'focus_sweep'  # client -> Jetson frame server: step the camera's focus while connected
 
 STATUS_INTERVAL = 0.5    # seconds between two status messages (server default)
 HEARTBEAT_TIMEOUT = 3.0  # seconds without a status before the panel shows "main app down"
