@@ -111,10 +111,12 @@ Panel -> supervisor
     SUP_CMD_GET_LOG     "lines": int (optional), result data: {"lines": [str, ...]}, oldest first
     SUP_CMD_REBOOT, SUP_CMD_SHUTDOWN   "confirm": true (required, refused otherwise)
     SUP_CMD_WIFI_SCAN   nothing else. Result data: {"networks": [...]}, wifi.scan()'s list (ssid, signal, security,
-                        in_use). Takes seconds: the result comes when the scan is done
+                        in_use, saved). Takes seconds: the result comes when the scan is done
     SUP_CMD_WIFI_CONNECT  "ssid": str, "password": str ('' for an open network), "security": str or None (the
-                        scan's, None for a hidden network), "hidden": bool. Joins that network (wifi.connect(): a
-                        failure deletes the new profile and goes back to the network it was on); result data:
+                        scan's, None for a hidden network), "hidden": bool, "saved": bool (optional: true joins with
+                        the board's own profile for that network, the rest unused). Joins that network
+                        (wifi.connect(): a failure deletes the new profile, or keeps the saved one, and goes back
+                        to the network it was on); result data:
                         {"status": wifi.status()} once on it, or ok false with the reason ("wrong password", ...).
                         Takes up to a minute. Refused with the hotspot on. The password is never logged.
     The Wi-Fi commands run one at a time: another one meanwhile is refused (ok false, "busy").
@@ -317,7 +319,7 @@ SUP_CMD_GET_LOG = 'get_log'                    # last lines of the main app jour
 SUP_CMD_REBOOT = 'reboot'                      # needs "confirm": true
 SUP_CMD_SHUTDOWN = 'shutdown'                  # needs "confirm": true; the Jetson follows (MSG_POWER_OFF)
 SUP_CMD_WIFI_SCAN = 'wifi_scan'                # the networks in range
-SUP_CMD_WIFI_CONNECT = 'wifi_connect'          # join a network: ssid, password, security, hidden
+SUP_CMD_WIFI_CONNECT = 'wifi_connect'          # join a network: ssid, password, security, hidden, saved
 
 SUPERVISOR_COMMANDS = (
     SUP_CMD_RESTART_MAIN_APP,

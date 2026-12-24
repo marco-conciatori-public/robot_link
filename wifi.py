@@ -7,7 +7,9 @@ Joining a network adds a connection profile for it and brings it up. The profile
 back to that network by itself from then on (NetworkManager picks among the known networks in range). A profile
 that does not come up (a wrong password, the network out of reach) is deleted and the board goes back to the
 network it was on, so a failed attempt leaves nothing behind; once the new one is up, the board's other profiles
-for the same network name (an old password) are deleted. A board whose Wi-Fi is a hotspot (access point mode, the
+for the same network name (an old password) are deleted. A network the board has a profile for already can also be
+joined with it (connect(saved=True)): nothing typed, and a failure leaves that profile as it was. The scan says
+which networks those are (saved). A board whose Wi-Fi is a hotspot (access point mode, the
 RDK X3's robot_hotspot) is not switched: the hotspot has its own button.
 
 Everything here blocks (a scan takes seconds, joining up to CONNECT_WAIT): run it off any UI or status thread.
@@ -301,9 +303,30 @@ def status(interface: str = DEFAULT_INTERFACE) -> dict:
     return result
 
 
+def saved_profiles() -> dict:
+    """ssid -> uuid of the board's profiles for joining a network (not its own hotspot's): the one used last, when
+    a name has several."""
+    output = _nmcli('-t', '-f', 'UUID,TYPE,TIMESTAMP', 'connection', 'show').stdout
+    newest = {}
+    for line in output.splitlines():
+        fields = split_terse(line)
+        if len(fields) < 2 or fields[1] != WIFI_TYPE:
+            continue
+        ssid, mode = _profile_settings(fields[0])
+        if not ssid or mode == MODE_HOTSPOT:
+            continue
+        try:
+            used = int(fields[2]) if len(fields) > 2 else 0
+        except ValueError:
+            used = 0
+        if ssid not in newest or used > newest[ssid][0]:
+            newest[ssid] = (used, fields[0])
+    return {ssid: uuid for ssid, (used, uuid) in newest.items()}
+
+
 def scan(interface: str = DEFAULT_INTERFACE, settle: float = SCAN_SETTLE) -> list:
-    """The networks in range (parse_scan), from a fresh scan. Not with the hotspot on: an access point does not
-    scan."""
+    """The networks in range (parse_scan), from a fresh scan, each with saved too: the board has a profile for it
+    (saved_profiles). Not with the hotspot on: an access point does not scan."""
     active = _active_profile(interface)
     if active is not None and active[2] == MODE_HOTSPOT:
         raise WifiError('the hotspot is on: turn it off first')
@@ -311,14 +334,24 @@ def scan(interface: str = DEFAULT_INTERFACE, settle: float = SCAN_SETTLE) -> lis
     if _nmcli('device', 'wifi', 'rescan', 'ifname', interface, check=False).returncode == 0:
         time.sleep(settle)
     output = _nmcli('-t', '-f', 'ACTIVE,SSID,SIGNAL,SECURITY', 'device', 'wifi', 'list', 'ifname', interface).stdout
-    return parse_scan(output)
+    networks = parse_scan(output)
+    try:
+        saved = saved_profiles()
+    except WifiError:
+        saved = {}
+    for network in networks:
+        network['saved'] = network['ssid'] in saved
+    return networks
 
 
 def connect(ssid: str, password: str = '', interface: str = DEFAULT_INTERFACE, security=None, hidden: bool = False,
-            wait: float = CONNECT_WAIT) -> dict:
+            wait: float = CONNECT_WAIT, saved: bool = False) -> dict:
     """Join the network ssid with password ('' for an open network), its security as the scan gave it (None for a
-    hidden network: WPA with a password, open without). Returns status() once on it. Raises WifiError, the board
+    hidden network: WPA with a password, open without). saved: with the board's own profile for it instead
+    (connect_saved), password, security and hidden unused. Returns status() once on it. Raises WifiError, the board
     back on the network it was on, when it cannot."""
+    if saved:
+        return connect_saved(ssid, interface, wait)
     problem = ssid_problem(ssid) or password_problem(password, open_allowed=True)
     if problem:
         raise WifiError(problem)
@@ -351,6 +384,30 @@ def connect(ssid: str, password: str = '', interface: str = DEFAULT_INTERFACE, s
         if len(fields) < 2 or fields[1] != WIFI_TYPE or fields[0] == uuid:
             continue
         _quietly(lambda: _delete_if_same_network(fields[0], ssid))
+    return status(interface)
+
+
+def connect_saved(ssid: str, interface: str = DEFAULT_INTERFACE, wait: float = CONNECT_WAIT) -> dict:
+    """Join the network ssid with the profile the board has for it (saved_profiles). Returns status() once on it.
+    Raises WifiError, the board back on the network it was on and the profile kept, when it cannot."""
+    problem = ssid_problem(ssid)
+    if problem:
+        raise WifiError(problem)
+    before = _active_profile(interface)
+    if before is not None and before[2] == MODE_HOTSPOT:
+        raise WifiError('the hotspot is on: turn it off first')
+    uuid = saved_profiles().get(ssid)
+    if uuid is None:
+        raise WifiError('no saved password for this network')
+    if before is not None and before[0] == uuid:
+        return status(interface)
+    try:
+        _nmcli('--wait', round(wait), 'connection', 'up', 'uuid', uuid, timeout=wait + NMCLI_TIMEOUT)
+    except WifiError:
+        if before is not None:
+            _quietly(lambda: _nmcli('--wait', round(wait), 'connection', 'up', 'uuid', before[0],
+                                    timeout=wait + NMCLI_TIMEOUT))
+        raise
     return status(interface)
 
 

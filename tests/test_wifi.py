@@ -118,10 +118,11 @@ class FakeNmcli:
         self.calls = []
         self.next = 1
 
-    def add_profile(self, ssid, mode=wifi.MODE_CLIENT, name=None):
+    def add_profile(self, ssid, mode=wifi.MODE_CLIENT, name=None, used=0):
+        """used: when it was last up (NetworkManager's TIMESTAMP)."""
         uuid = '%08d-0000-0000-0000-000000000000' % self.next
         self.next += 1
-        self.profiles[uuid] = {'name': name or ssid, 'ssid': ssid, 'mode': mode}
+        self.profiles[uuid] = {'name': name or ssid, 'ssid': ssid, 'mode': mode, 'used': used}
         return uuid
 
     def run(self, command, **kwargs):
@@ -139,6 +140,9 @@ class FakeNmcli:
             if rest == ['connection', 'show', '--active']:
                 return ('%s:%s:wlan0\n' % (self.active, wifi.WIFI_TYPE) if self.active else ''), '', 0
             if rest == ['connection', 'show']:
+                if fields.endswith(',TIMESTAMP'):
+                    return ''.join('%s:%s:%d\n' % (uuid, wifi.WIFI_TYPE, profile['used'])
+                                   for uuid, profile in self.profiles.items()), '', 0
                 return ''.join('%s:%s\n' % (uuid, wifi.WIFI_TYPE) for uuid in self.profiles), '', 0
             if rest[:3] == ['connection', 'show', 'uuid']:
                 profile = self.profiles[rest[3]]
@@ -221,6 +225,48 @@ def test_connect_does_not_switch_a_hotspot_off(nmcli):
     assert len(nmcli.profiles) == 1
     with pytest.raises(wifi.WifiError, match='hotspot'):
         wifi.scan()
+
+
+def test_saved_profiles_leave_the_hotspot_out_and_keep_the_one_used_last(nmcli):
+    old_home = nmcli.add_profile('Home', name='Home old', used=100)
+    home = nmcli.add_profile('Home', used=200)
+    nmcli.add_profile('RDK-X3-Robot', mode=wifi.MODE_HOTSPOT, name='robot_hotspot', used=300)
+    cafe = nmcli.add_profile('Cafe')
+    assert wifi.saved_profiles() == {'Home': home, 'Cafe': cafe}
+    assert old_home in nmcli.profiles
+
+
+def test_the_scan_says_which_networks_are_saved(nmcli):
+    nmcli.add_profile('Home')
+    assert [(network['ssid'], network['saved']) for network in wifi.scan()] == [('Home', True), ('Cafe', False)]
+
+
+def test_connect_with_the_saved_profile(nmcli):
+    office = nmcli.active = nmcli.add_profile('Office')
+    home = nmcli.add_profile('Home')
+    status = wifi.connect('Home', '', security='WPA2', saved=True)
+    assert status['ssid'] == 'Home' and nmcli.active == home
+    assert set(nmcli.profiles) == {office, home}  # nothing added, nothing deleted
+    assert not any(call[:2] == ['connection', 'add'] for call in nmcli.calls)
+
+
+def test_a_failed_saved_connect_keeps_the_profile_and_goes_back(nmcli):
+    office = nmcli.active = nmcli.add_profile('Office')
+    home = nmcli.add_profile('Home')
+    nmcli.fail_up['Home'] = 'Error: Connection activation failed: Secrets were required, but not provided.\n'
+    with pytest.raises(wifi.WifiError, match='wrong password'):
+        wifi.connect('Home', saved=True)
+    assert set(nmcli.profiles) == {office, home} and nmcli.active == office
+
+
+def test_a_saved_connect_needs_a_saved_profile(nmcli):
+    office = nmcli.active = nmcli.add_profile('Office')
+    with pytest.raises(wifi.WifiError, match='no saved password'):
+        wifi.connect('Home', saved=True)
+    assert nmcli.active == office
+    # already on it: nothing to do
+    assert wifi.connect('Office', saved=True)['ssid'] == 'Office'
+    assert not any(call[:2] == ['connection', 'up'] for call in nmcli.calls)
 
 
 def test_connect_checks_before_calling_nmcli(nmcli):
