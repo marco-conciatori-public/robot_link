@@ -252,9 +252,12 @@ if __name__ == '__main__':
     sys.exit(pytest.main([__file__, '-q']))
 
 
-def test_percent_from_dbm():
-    # as nmcli shows it: -53 dBm read on the Jetson was 67% in nmcli's list
-    assert wifi.percent_from_dbm(-53) == 67
-    assert wifi.percent_from_dbm(-10) == 100
-    assert wifi.percent_from_dbm(-20) == 100
-    assert wifi.percent_from_dbm(-95) == 30
+def test_in_use_signal():
+    # as both boards printed it on 2026-12-24 (NM 1.22 on the RDK X3 lists BSSID too, NM 1.10 on the Jetson not)
+    rdk_x3 = ('AP[1].IN-USE:*\nAP[1].BSSID:60\\:1B\\:52\\:40\\:19\\:8C\nAP[1].SSID:Home\nAP[1].SIGNAL:63\n'
+              'AP[2].IN-USE: \nAP[2].SSID:Other\\:5G\nAP[2].SIGNAL:80\n')
+    jetson = 'AP[1].IN-USE: \nAP[1].SSID:Other\nAP[1].SIGNAL:90\nAP[2].IN-USE:*\nAP[2].SSID:Home\nAP[2].SIGNAL:65\n'
+    assert wifi.in_use_signal(rdk_x3) == 63
+    assert wifi.in_use_signal(jetson) == 65
+    assert wifi.in_use_signal('AP[1].IN-USE: \nAP[1].SIGNAL:63\n') is None
+    assert wifi.in_use_signal('') is None

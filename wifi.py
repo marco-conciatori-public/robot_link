@@ -243,27 +243,30 @@ def _profile_settings(uuid: str) -> tuple:
     return fields.get('802-11-wireless.ssid') or None, fields.get('802-11-wireless.mode') or MODE_CLIENT
 
 
-def percent_from_dbm(level: float) -> int:
-    """A signal level in dBm as the percentage nmcli shows for it (NetworkManager's nl80211 conversion: -20 dBm or
-    more is 100, -90 or less is 30), so the board's own line and the scan list agree."""
-    return round(120 + max(-90.0, min(-20.0, level)))
+def in_use_signal(text: str):
+    """The signal (0 to 100) of the access point marked in use in the output of `nmcli -t -f AP device show`, None
+    when none is. NetworkManager's own figure, the one its scan list shows too. Not /proc/net/wireless: its level is
+    in dBm on the Jetson but on a scale of its own on the RDK X3's driver."""
+    access_points = {}
+    for line in text.splitlines():
+        match = re.match(r'AP\[(\d+)\]\.([A-Z-]+):(.*)$', line)
+        if match:
+            access_points.setdefault(match.group(1), {})[match.group(2)] = match.group(3).strip()
+    for access_point in access_points.values():
+        if access_point.get('IN-USE') in ('*', 'yes'):
+            try:
+                return max(0, min(100, int(access_point.get('SIGNAL', ''))))
+            except ValueError:
+                return None
+    return None
 
 
 def _signal(interface: str):
-    """The signal, 0 to 100, from the kernel's /proc/net/wireless (no scan needed), as nmcli shows it; None when
-    it cannot be read."""
+    """The signal of the network the board is on, 0 to 100, as nmcli shows it (no scan); None when not known."""
     try:
-        with open('/proc/net/wireless') as f:
-            for line in f:
-                name, _, values = line.partition(':')
-                if name.strip() == interface:
-                    level = float(values.split()[2].rstrip('.'))
-                    if level >= 0:  # some drivers report 0..100, not dBm
-                        return max(0, min(100, round(level)))
-                    return percent_from_dbm(level)
-    except (OSError, ValueError, IndexError):
-        pass
-    return None
+        return in_use_signal(_nmcli('-t', '-f', 'AP', 'device', 'show', interface).stdout)
+    except WifiError:
+        return None
 
 
 def _quietly(action) -> None:
