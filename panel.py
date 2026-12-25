@@ -136,6 +136,10 @@ Jetson main app -> panel (status_link.StatusServer; takes no commands)
                                         time.time() of its first sample), interval (float, seconds per level),
                                         levels (list of int 0-100, loudness). On the Jetson clock, which the
                                         panel shares: it follows the speech by itself between two statuses
+                             expressions  list of the expressions chosen with the answers, for the eyes: name
+                                        (one of VOICE_EXPRESSIONS), start and end (float, Jetson time.time()),
+                                        spoken (bool: it goes with a clip of speech, so it starts with its
+                                        sound). The one that started last wins; none = the state's own look
                            draft               dict, the card drafting, None outside the drafting sub-mode:
                              state      DRAFT_STARTING (taking the camera, settling its focus, loading the
                                         database), DRAFT_PARKING (the camera live, guiding the robot's parking
@@ -238,6 +242,9 @@ SUPERVISOR_HEARTBEAT_TIMEOUT = 6.0  # seconds without a system status before the
 # twice a second: the panel's face reacts to the voice state (listening, thinking, speaking) from this status
 JETSON_APP_STATUS_INTERVAL = 0.5
 JETSON_APP_HEARTBEAT_TIMEOUT = 4.0  # seconds without a status before the panel shows "Jetson main app down"
+# the expressions the voice's model can give the eyes with an answer: the Jetson's prompt lists them
+# (configs/service_interface.yaml) and its panel draws each (MOODS in panel/eyes.py)
+VOICE_EXPRESSIONS = ('happy', 'sad', 'surprised', 'angry', 'pensive', 'sleepy')
 
 # message names, server -> panel
 MSG_STATUS = 'status'
